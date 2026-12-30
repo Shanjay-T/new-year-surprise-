@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#05060f" />
+  <title>One More Thing Before Midnight</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #05060f;
+      --gold: #e6c67c;
+      --gold-soft: rgba(230, 198, 124, 0.35);
+      --ivory: #f6f1e7;
+      --ivory-card: #faf5eb;
+      --cosmic-blue: #8cb4ff;
+      --text-muted: rgba(246, 241, 231, 0.62);
+      --serif: 'Cormorant Garamond', Georgia, serif;
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--ivory);
+      font-family: var(--sans);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      background: radial-gradient(circle at 50% 45%, #0c1026 0%, #070917 48%, #05060f 100%);
+      overflow: hidden;
+    }
+
+    /* Fullscreen Canvas */
+    #cosmos-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    /* Shared Stage Layer */
+    .stage {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1), visibility 1.1s ease;
+    }
+
+    .stage.is-active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    /* ---------------- STAGE 1: STARRY INTRO ---------------- */
+    #stage-1 {
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .intro-title {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(1.85rem, 6vw, 3.35rem);
+      line-height: 1.25;
+      letter-spacing: 0.02em;
+      color: var(--ivory);
+      max-width: 680px;
+      text-shadow:
+        0 0 24px rgba(140, 180, 255, 0.28),
+        0 0 48px rgba(230, 198, 124, 0.16);
+      opacity: 0;
+      transform: translateY(10px);
+      animation: introFadeIn 2.2s cubic-bezier(0.22, 1, 0.36, 1) 0.35s forwards;
+    }
+
+    .intro-prompt {
+      margin-top: 28px;
+      font-family: var(--sans);
+      font-size: 0.82rem;
+      font-weight: 300;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      opacity: 0;
+      animation:
+        introFadeIn 1.8s ease 1.5s forwards,
+        pulseSoft 2.8s ease-in-out 2.5s infinite;
+    }
+
+    @keyframes introFadeIn {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 0.42; }
+      50% { opacity: 0.92; }
+    }
+
+    /* ---------------- STAGE 2: 3D ENVELOPE & LETTER ---------------- */
+    #stage-2 {
+      justify-content: center;
+      perspective: 1400px;
+    }
+
+    .envelope-scene {
+      position: relative;
+      width: min(88vw, 400px);
+      height: min(58vw, 260px);
+      transform-style: preserve-3d;
+      z-index: 3;
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .envelope-scene.is-fading-out {
+      opacity: 0;
+      transform: translateY(24px) scale(0.96);
+      pointer-events: none;
+    }
+
+    .envelope-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      cursor: pointer;
+    }
+
+    .envelope-scene.is-pressing .envelope-wrapper,
+    .envelope-scene.is-cracked .envelope-wrapper {
+      cursor: default;
+    }
+
+    /* Envelope Back */
+    .envelope-back {
+      position: absolute;
+      inset: 0;
+      border-radius: 8px;
+      background:
+        radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.04), transparent 60%),
+        linear-gradient(145deg, #16192d 0%, #0d1020 100%);
+      border: 1px solid rgba(230, 198, 124, 0.22);
+      box-shadow:
+        0 28px 70px rgba(0, 0, 0, 0.78),
+        0 0 40px rgba(140, 180, 255, 0.08);
+      z-index: 1;
+    }
+
+    /* Letter Card (slides up out of envelope, then settles into centered fixed card) */
+    .letter-card {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: min(90vw, 440px);
+      height: auto;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.65), transparent 60%),
+        linear-gradient(180deg, #fcf8f0 0%, #f4ecdc 100%);
+      color: #1f1d1a;
+      border-radius: 8px;
+      padding: clamp(24px, 4vw, 36px);
+      box-shadow:
+        0 18px 48px rgba(0, 0, 0, 0.52),
+        0 0 24px rgba(230, 198, 124, 0.12),
+        inset 0 0 0 1px rgba(180, 148, 86, 0.24);
+      z-index: 2;
+      transform: translate(-50%, -26%) scale(0.86);
+      opacity: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      transition:
+        transform 1.05s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.65s ease,
+        box-shadow 0.9s ease;
+    }
+
+    #stage-2.is-letter-out .letter-card {
+      transform: translate(-50%, -62%) scale(0.97);
+      opacity: 1;
+      z-index: 6;
+    }
+
+    #stage-2.is-letter-centered .letter-card {
+      transform: translate(-50%, -50%) scale(1);
+      opacity: 1;
+      pointer-events: auto;
+      z-index: 6;
+      box-shadow:
+        0 28px 70px rgba(0, 0, 0, 0.68),
+        0 0 36px rgba(230, 198, 124, 0.16),
+        inset 0 0 0 1px rgba(180, 148, 86, 0.28);
+    }
+
+    .letter-text {
+      font-family: var(--serif);
+      font-size: clamp(0.98rem, 2.6vw, 1.12rem);
+      line-height: 1.6;
+      color: #26221e;
+      white-space: pre-line;
+      letter-spacing: 0.005em;
+    }
+
+    .letter-actions {
+      margin-top: 22px;
+      padding-top: 4px;
+      display: flex;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .btn-next {
+      appearance: none;
+      border: 1px solid rgba(185, 145, 70, 0.55);
+      background: linear-gradient(135deg, #15192e 0%, #0b0e1c 100%);
+      color: var(--gold);
+      font-family: var(--sans);
+      font-size: 0.84rem;
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      padding: 11px 24px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow:
+        0 6px 20px rgba(10, 12, 26, 0.25),
+        0 0 18px rgba(230, 198, 124, 0.22);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .btn-next:hover,
+    .btn-next:focus-visible {
+      transform: translateY(-1px);
+      border-color: var(--gold);
+      box-shadow:
+        0 8px 24px rgba(10, 12, 26, 0.35),
+        0 0 26px rgba(230, 198, 124, 0.42);
+      outline: none;
+    }
+
+    .btn-next:active {
+      transform: scale(0.97);
+    }
+
+    /* Envelope Front Pocket (left, right, bottom folds) */
+    .envelope-pocket {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .envelope-pocket::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(160deg, #1b1f38 0%, #101324 100%);
+      clip-path: polygon(0 0, 50% 54%, 100% 0, 100% 100%, 0 100%);
+    }
+
+    .envelope-pocket::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(0deg, rgba(230, 198, 124, 0.14) 0%, transparent 45%);
+      clip-path: polygon(0 100%, 50% 48%, 100% 100%);
+    }
+
+    /* Envelope Top Flap */
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 58%;
+      transform-origin: top center;
+      transform-style: preserve-3d;
+      transform: rotateX(0deg);
+      transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .envelope-scene.is-flap-open .envelope-flap {
+      transform: rotateX(180deg);
+    }
+
+    .envelope-scene.is-flap-behind .envelope-flap {
+      z-index: 1;
+    }
+
+    .envelope-flap-face {
+      position: absolute;
+      inset: 0;
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .envelope-flap-front {
+      background: linear-gradient(180deg, #1f2440 0%, #14182d 100%);
+      border-top: 1px solid rgba(230, 198, 124, 0.28);
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.5));
+    }
+
+    .envelope-flap-back {
+      background: linear-gradient(180deg, #0d101e 0%, #15192e 100%);
+      transform: rotateX(180deg);
+    }
+
+    /* Wax Seal (Two-half crack & gold dust) */
+    .wax-seal {
+      position: absolute;
+      top: 52%;
+      left: 50%;
+      width: 66px;
+      height: 66px;
+      transform: translate(-50%, -50%) scale(1);
+      z-index: 6;
+      cursor: pointer;
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .wax-half {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 32% 30%, #f3da96 0%, #c89d47 45%, #8f6722 85%, #6e4d14 100%);
+      box-shadow:
+        0 6px 18px rgba(0, 0, 0, 0.65),
+        0 0 22px rgba(230, 198, 124, 0.35),
+        inset 0 2px 4px rgba(255, 250, 225, 0.55),
+        inset 0 -3px 6px rgba(65, 42, 8, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition:
+        transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.12s ease;
+      will-change: transform, opacity;
+    }
+
+    .wax-half::before {
+      content: '';
+      position: absolute;
+      inset: 6px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 244, 214, 0.42);
+      box-shadow: inset 0 1px 3px rgba(65, 42, 8, 0.45);
+    }
+
+    .wax-left {
+      clip-path: polygon(0 0, 52% 0, 47% 22%, 53% 44%, 46% 64%, 52% 82%, 48% 100%, 0 100%);
+    }
+
+    .wax-right {
+      clip-path: polygon(52% 0, 100% 0, 100% 100%, 48% 100%, 52% 82%, 46% 64%, 53% 44%, 47% 22%);
+    }
+
+    .wax-initial {
+      font-family: var(--serif);
+      font-size: 1.95rem;
+      font-weight: 600;
+      color: #fdf6e6;
+      text-shadow:
+        0 1px 2px rgba(65, 42, 8, 0.8),
+        0 0 10px rgba(255, 244, 214, 0.35);
+      line-height: 1;
+      transform: translateY(-1px);
+    }
+
+    .wax-seam {
+      position: absolute;
+      inset: -4px;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 7;
+    }
+
+    .wax-seam svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 0 6px rgba(255, 232, 168, 0.95));
+    }
+
+    .wax-sparks {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+      z-index: 8;
+    }
+
+    .wax-spark {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .envelope-wrapper:hover .wax-seal {
+      transform: translate(-50%, -50%) scale(1.05);
+    }
+
+    /* Anticipation press */
+    .envelope-scene.is-pressing .wax-seal {
+      transform: translate(-50%, -50%) scale(0.92);
+    }
+
+    .envelope-scene.is-pressing .wax-half {
+      box-shadow:
+        0 3px 10px rgba(0, 0, 0, 0.7),
+        0 0 32px rgba(246, 214, 136, 0.75),
+        inset 0 2px 6px rgba(255, 250, 225, 0.75),
+        inset 0 -3px 6px rgba(65, 42, 8, 0.7);
+    }
+
+    /* Two-half crack & outward drift */
+    .envelope-scene.is-cracked .wax-seal {
+      pointer-events: none;
+    }
+
+    .envelope-scene.is-cracked .wax-left {
+      transform: translate(-26px, 8px) rotate(-18deg) scale(0.94);
+      opacity: 0;
+    }
+
+    .envelope-scene.is-cracked .wax-right {
+      transform: translate(26px, 10px) rotate(18deg) scale(0.94);
+      opacity: 0;
+    }
+
+    .envelope-scene.is-cracked .wax-seam {
+      animation: seamFlash 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes seamFlash {
+      0% { opacity: 0; transform: scale(0.92); }
+      25% { opacity: 1; transform: scale(1.04); }
+      100% { opacity: 0; transform: scale(1.12); }
+    }
+
+    .envelope-hint {
+      position: absolute;
+      bottom: -44px;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      font-size: 0.78rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      animation: pulseSoft 2.8s ease-in-out infinite;
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+    }
+
+    .envelope-scene.is-pressing .envelope-hint,
+    .envelope-scene.is-cracked .envelope-hint {
+      opacity: 0;
+      visibility: hidden;
+      transition: none;
+    }
+
+    /* ---------------- STAGE 3: GALAXY UI OVERLAY ---------------- */
+    #stage-3 {
+      justify-content: space-between;
+      padding: max(48px, env(safe-area-inset-top)) 24px max(38px, env(safe-area-inset-bottom));
+      pointer-events: none;
+    }
+
+    .galaxy-header {
+      text-align: center;
+      margin-top: auto;
+      margin-bottom: auto;
+      pointer-events: none;
+      transition: opacity 0.8s ease;
+    }
+
+    .galaxy-title {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(1.9rem, 6vw, 3rem);
+      color: var(--ivory);
+      letter-spacing: 0.03em;
+      text-shadow:
+        0 0 24px rgba(140, 180, 255, 0.45),
+        0 0 42px rgba(230, 198, 124, 0.2);
+    }
+
+    .galaxy-hint {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      font-weight: 300;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      animation: pulseSoft 2.6s ease-in-out infinite;
+    }
+
+    .galaxy-footer {
+      pointer-events: auto;
+      margin-top: auto;
+    }
+
+    .btn-reveal {
+      appearance: none;
+      background: rgba(12, 16, 36, 0.48);
+      border: 1px solid rgba(246, 241, 231, 0.2);
+      color: rgba(246, 241, 231, 0.78);
+      font-family: var(--sans);
+      font-size: 0.76rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      padding: 9px 20px;
+      border-radius: 999px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: all 0.3s ease;
+    }
+
+    .btn-reveal:hover,
+    .btn-reveal:focus-visible {
+      border-color: var(--gold-soft);
+      color: var(--ivory);
+      box-shadow: 0 0 20px rgba(230, 198, 124, 0.2);
+      outline: none;
+    }
+
+    /* ---------------- STAGE 4: PORTRAIT FOOTER ---------------- */
+    #stage-4 {
+      justify-content: flex-end;
+      padding-bottom: max(36px, env(safe-area-inset-bottom));
+      pointer-events: none;
+    }
+
+    .final-footer {
+      font-family: var(--serif);
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(1.35rem, 4.5vw, 2rem);
+      letter-spacing: 0.04em;
+      color: var(--ivory);
+      text-align: center;
+      text-shadow:
+        0 0 20px rgba(230, 198, 124, 0.35),
+        0 2px 14px rgba(5, 6, 15, 0.9);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 1.8s ease, transform 1.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #stage-4.show-footer .final-footer {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .btn-replay {
+      position: absolute;
+      top: max(18px, env(safe-area-inset-top));
+      right: max(18px, env(safe-area-inset-right));
+      appearance: none;
+      background: rgba(12, 16, 36, 0.36);
+      border: 1px solid rgba(246, 241, 231, 0.16);
+      color: var(--ivory);
+      font-family: var(--sans);
+      font-size: 0.68rem;
+      font-weight: 400;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 1.4s ease 0.4s, border-color 0.25s ease, background 0.25s ease;
+    }
+
+    #stage-4.show-footer .btn-replay {
+      opacity: 0.42;
+      pointer-events: auto;
+    }
+
+    #stage-4.show-footer .btn-replay:hover,
+    #stage-4.show-footer .btn-replay:focus-visible {
+      opacity: 0.88;
+      border-color: var(--gold-soft);
+      outline: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="cosmos-canvas" aria-hidden="true"></canvas>
+
+    <!-- Stage 1: Starry Midnight Intro -->
+    <section id="stage-1" class="stage is-active" aria-label="Midnight Intro">
+      <h1 id="intro-title" class="intro-title"></h1>
+      <p class="intro-prompt">Tap anywhere to open</p>
+    </section>
+
+    <!-- Stage 2: Interactive 3D Envelope & Letter -->
+    <section id="stage-2" class="stage" aria-label="New Year Letter">
+      <div id="envelope-scene" class="envelope-scene">
+        <div id="envelope-wrapper" class="envelope-wrapper" role="button" tabindex="0" aria-label="Open envelope">
+          <div class="envelope-back"></div>
+
+          <div class="envelope-pocket"></div>
+
+          <div class="envelope-flap">
+            <div class="envelope-flap-face envelope-flap-front"></div>
+            <div class="envelope-flap-face envelope-flap-back"></div>
+          </div>
+
+          <div class="wax-seal" aria-hidden="true">
+            <div class="wax-half wax-left">
+              <span class="wax-initial"></span>
+            </div>
+            <div class="wax-half wax-right">
+              <span class="wax-initial"></span>
+            </div>
+            <div class="wax-seam">
+              <svg viewBox="0 0 74 74" fill="none">
+                <path d="M38.4 4 L34.8 18 L39.2 33 L34.1 47 L38.5 60 L35.5 70" stroke="#fff4cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <div id="wax-sparks" class="wax-sparks"></div>
+          </div>
+        </div>
+        <div class="envelope-hint">Tap seal to break</div>
+      </div>
+
+      <article class="letter-card" aria-label="Letter">
+        <div id="letter-body" class="letter-text"></div>
+        <div class="letter-actions">
+          <button id="btn-to-galaxy" class="btn-next" type="button">One last thing &rarr;</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- Stage 3: Interactive Spiral Galaxy -->
+    <section id="stage-3" class="stage" aria-label="Interactive Spiral Galaxy">
+      <div class="galaxy-header" id="galaxy-header">
+        <h2 class="galaxy-title">Spin the galaxy</h2>
+        <p class="galaxy-hint">Tap or swipe to spin faster</p>
+      </div>
+      <div class="galaxy-footer">
+        <button id="btn-reveal" class="btn-reveal" type="button">Reveal</button>
+      </div>
+    </section>
+
+    <!-- Stage 4: Portrait Reveal Footer -->
+    <section id="stage-4" class="stage" aria-label="Portrait Reveal">
+      <button id="btn-replay" class="btn-replay" type="button">Replay</button>
+      <p id="final-footer" class="final-footer"></p>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION — Customize names, letter, particle count & threshold here
+    // =========================================================================
+    const CONFIG = {
+      recipientName: 'Deeksitha',
+      waxInitial: 'D',
+      senderName: 'Shanjay',
+      letterBody: `Dear Deeksitha,
+
+If I’m being honest, I didn’t want this year to end without making a small reminder of how much I genuinely appreciate you. You have a way of making things feel a little lighter just by being around. Wishing you the happiest New Year—and hoping we get a lot more memories together in the next one.
+
+a lot hugs and mwahs to deekshuuu this year from shanjuu
+
+— Shanjay`,
+      portraitUrl: '/portrait.jpg',
+      brightnessThreshold: 48,   // 0–255 luminance cutoff for portrait pixels
+      particleCount: 15000,      // Number of galaxy / portrait particles
+      velocityRevealThreshold: 0.085, // Spin speed threshold to auto-trigger Stage 4
+      interactionRevealMs: 3000  // Active spin duration (ms) to auto-trigger Stage 4
+    };
+
+    // =========================================================================
+    // DOM & STATE INITIALIZATION
+    // =========================================================================
+    const canvas = document.getElementById('cosmos-canvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+
+    const stageEls = {
+      1: document.getElementById('stage-1'),
+      2: document.getElementById('stage-2'),
+      3: document.getElementById('stage-3'),
+      4: document.getElementById('stage-4')
+    };
+
+    const introTitleEl = document.getElementById('intro-title');
+    const waxInitialEls = document.querySelectorAll('.wax-initial');
+    const waxSparksEl = document.getElementById('wax-sparks');
+    const letterBodyEl = document.getElementById('letter-body');
+    const envelopeScene = document.getElementById('envelope-scene');
+    const envelopeWrapper = document.getElementById('envelope-wrapper');
+    const btnToGalaxy = document.getElementById('btn-to-galaxy');
+    const btnReveal = document.getElementById('btn-reveal');
+    const btnReplay = document.getElementById('btn-replay');
+    const finalFooterEl = document.getElementById('final-footer');
+
+    introTitleEl.textContent = `${CONFIG.recipientName}, one more thing before midnight`;
+    waxInitialEls.forEach((el) => { el.textContent = CONFIG.waxInitial; });
+    letterBodyEl.textContent = CONFIG.letterBody;
+    finalFooterEl.textContent = `Happy New Year, ${CONFIG.recipientName}`;
+
+    let currentStage = 1;
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    // Parallax state for Stage 1 & 2 stars
+    let pointerX = 0;
+    let pointerY = 0;
+    let smoothPointerX = 0;
+    let smoothPointerY = 0;
+
+    // Galaxy physics state (Stage 3)
+    let galaxyBaseVelocity = 0.0032;
+    let galaxyAngularVelocity = galaxyBaseVelocity;
+    let galaxyRotation = 0;
+    let activeSpinMs = 0;
+    let lastInteractionTime = 0;
+    let isDragging = false;
+    let lastDragX = 0;
+
+    // Stage 4 state
+    let stage4StartTime = 0;
+    let footerShown = false;
+    let portraitTargets = [];
+    let portraitImage = null;
+
+    // =========================================================================
+    // PRE-RENDERED GLOW SPRITES (For 60fps additive blending on 15,000 particles)
+    // =========================================================================
+    const PALETTES = [
+      { r: 255, g: 252, b: 245 }, // Warm starlight white
+      { r: 158, g: 196, b: 255 }, // Cosmic soft blue
+      { r: 235, g: 204, b: 132 }  // Muted gold
+    ];
+
+    const glowSprites = PALETTES.map(({ r, g, b }) => {
+      const size = 32;
+      const off = document.createElement('canvas');
+      off.width = size;
+      off.height = size;
+      const octx = off.getContext('2d');
+      const half = size / 2;
+      const grad = octx.createRadialGradient(half, half, 0, half, half, half);
+      grad.addColorStop(0, `rgba(255, 255, 255, 1)`);
+      grad.addColorStop(0.22, `rgba(${r}, ${g}, ${b}, 0.85)`);
+      grad.addColorStop(0.55, `rgba(${r}, ${g}, ${b}, 0.22)`);
+      grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+      octx.fillStyle = grad;
+      octx.fillRect(0, 0, size, size);
+      return off;
+    });
+
+    // Warm luminous palette for Stage 4 portrait (#fff8e7 ivory, #ffdca8 gold, #b8d4ff starlight blue, #ffcfb8 rose-gold)
+    const PORTRAIT_PALETTES = [
+      { r: 255, g: 248, b: 231 }, // #fff8e7 glowing ivory/white highlights
+      { r: 255, g: 220, b: 168 }, // #ffdca8 soft warm gold midtones
+      { r: 184, g: 212, b: 255 }, // #b8d4ff pale starlight blue outer edges
+      { r: 255, g: 207, b: 184 }  // #ffcfb8 subtle rose-gold for lip midtones
+    ];
+
+    // Crisp pinpoint sprites with subtle stardust halo for Stage 4 portrait
+    const portraitSprites = PORTRAIT_PALETTES.map(({ r, g, b }) => {
+      const size = 24;
+      const off = document.createElement('canvas');
+      off.width = size;
+      off.height = size;
+      const octx = off.getContext('2d');
+      const half = size / 2;
+      const grad = octx.createRadialGradient(half, half, 0, half, half, half);
+      grad.addColorStop(0, `rgba(255, 255, 255, 1)`);
+      grad.addColorStop(0.28, `rgba(${r}, ${g}, ${b}, 0.85)`);
+      grad.addColorStop(0.58, `rgba(${r}, ${g}, ${b}, 0.22)`);
+      grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+      octx.fillStyle = grad;
+      octx.fillRect(0, 0, size, size);
+      return off;
+    });
+
+    // =========================================================================
+    // STAGE 1 & 2: BACKGROUND STARS
+    // =========================================================================
+    const STAR_COUNT = 220;
+    const stars = [];
+
+    function initStars() {
+      stars.length = 0;
+      for (let i = 0; i < STAR_COUNT; i++) {
+        stars.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 1.5 + 0.4,
+          depth: Math.random() * 0.8 + 0.2,
+          phase: Math.random() * Math.PI * 2,
+          speed: Math.random() * 0.018 + 0.006,
+          driftX: (Math.random() - 0.5) * 0.08,
+          driftY: (Math.random() - 0.5) * 0.05,
+          spriteIdx: Math.random() < 0.7 ? 0 : (Math.random() < 0.65 ? 1 : 2)
+        });
+      }
+    }
+
+    // =========================================================================
+    // STAGE 3 & 4: GALAXY & PORTRAIT PARTICLES
+    // =========================================================================
+    const particles = new Array(CONFIG.particleCount);
+
+    function initGalaxyParticles() {
+      const maxRadius = Math.min(width, height) * 0.48;
+      const arms = 3;
+      const armSpread = 0.52;
+
+      for (let i = 0; i < CONFIG.particleCount; i++) {
+        // Logarithmic-like spiral distribution
+        const t = Math.pow(Math.random(), 0.72);
+        const radius = 10 + t * maxRadius;
+        const armIndex = i % arms;
+        const armAngle = (armIndex / arms) * Math.PI * 2;
+        const spiralTwist = Math.log(1 + radius * 0.045) * 2.55;
+        const scatter = (Math.random() - 0.5) * armSpread * (0.45 + t * 1.15);
+        const angle = armAngle + spiralTwist + scatter;
+
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+        const x = cx + Math.cos(angle) * radius;
+        const y = cy + Math.sin(angle) * radius;
+
+        // Color distribution: mostly white & soft blue, muted gold near core/arms
+        const randColor = Math.random();
+        let spriteIdx = 0;
+        if (randColor < 0.42) spriteIdx = 1;
+        else if (randColor < 0.66) spriteIdx = 2;
+
+        particles[i] = {
+          x,
+          y,
+          vx: 0,
+          vy: 0,
+          radius,
+          angle,
+          orbitRatio: 1 / (0.35 + t * 1.35), // Inner stars orbit faster
+          size: (1 - t * 0.45) * (Math.random() * 1.35 + 0.7),
+          alpha: (1 - t * 0.35) * (Math.random() * 0.38 + 0.18),
+          spriteIdx,
+          portraitSpriteIdx: spriteIdx,
+          tx: cx,
+          ty: cy,
+          tSize: 1.2,
+          tAlpha: 0,
+          shimmerPhase: Math.random() * Math.PI * 2,
+          shimmerSpeed: Math.random() * 0.03 + 0.015
+        };
+      }
+    }
+
+    // =========================================================================
+    // OFFSCREEN PORTRAIT SAMPLING
+    // =========================================================================
+    function buildFallbackPortraitCanvas(w, h) {
+      // Graceful fallback if /portrait.jpg is missing or blocked
+      const off = document.createElement('canvas');
+      off.width = w;
+      off.height = h;
+      const octx = off.getContext('2d');
+      octx.fillStyle = '#000';
+      octx.fillRect(0, 0, w, h);
+
+      const cx = w * 0.5;
+      const cy = h * 0.47;
+      const scale = Math.min(w, h) * 0.24;
+
+      // Subtle glowing celestial silhouette + crescent/star motif
+      const grad = octx.createRadialGradient(cx, cy, scale * 0.1, cx, cy, scale * 1.35);
+      grad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+      grad.addColorStop(0.45, 'rgba(210, 210, 210, 0.55)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      octx.fillStyle = grad;
+      octx.beginPath();
+      octx.arc(cx, cy, scale * 1.35, 0, Math.PI * 2);
+      octx.fill();
+
+      // Inner stylized heart/star contour
+      octx.strokeStyle = '#ffffff';
+      octx.lineWidth = Math.max(4, scale * 0.08);
+      octx.beginPath();
+      for (let a = 0; a <= Math.PI * 2; a += 0.04) {
+        const hx = 16 * Math.pow(Math.sin(a), 3);
+        const hy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a));
+        const px = cx + (hx / 18) * scale * 0.9;
+        const py = cy + (hy / 18) * scale * 0.9;
+        if (a === 0) octx.moveTo(px, py);
+        else octx.lineTo(px, py);
+      }
+      octx.closePath();
+      octx.stroke();
+
+      return off;
+    }
+
+    function samplePortraitTargets(imgOrCanvas) {
+      const off = document.createElement('canvas');
+      off.width = width;
+      off.height = height;
+      const octx = off.getContext('2d', { willReadFrequently: true });
+
+      octx.fillStyle = '#000000';
+      octx.fillRect(0, 0, width, height);
+
+      const srcW = imgOrCanvas.naturalWidth || imgOrCanvas.width;
+      const srcH = imgOrCanvas.naturalHeight || imgOrCanvas.height;
+
+      // Fit portrait proportionally (~18% larger) above the footer text
+      const maxW = width * 0.88;
+      const maxH = height * 0.80;
+      const scale = Math.min(maxW / srcW, maxH / srcH);
+      const drawW = srcW * scale;
+      const drawH = srcH * scale;
+      const drawX = (width - drawW) * 0.5;
+      const drawY = (height - drawH) * 0.43;
+
+      octx.drawImage(imgOrCanvas, drawX, drawY, drawW, drawH);
+
+      let imgData;
+      try {
+        imgData = octx.getImageData(0, 0, width, height).data;
+      } catch (err) {
+        console.warn('Unable to read portrait image data (CORS/file:// restriction). Using fallback silhouette.', err);
+        const fallback = buildFallbackPortraitCanvas(width, height);
+        imgData = fallback.getContext('2d').getImageData(0, 0, width, height).data;
+      }
+
+      // Inset bounds by 4px so Sobel never samples the outer image-to-black border
+      const minX = Math.max(2, Math.floor(drawX) + 4);
+      const maxX = Math.min(width - 3, Math.ceil(drawX + drawW) - 4);
+      const minY = Math.max(2, Math.floor(drawY) + 4);
+      const maxY = Math.min(height - 3, Math.ceil(drawY + drawH) - 4);
+
+      // Elliptical vignette centered on subject to eliminate any rectangular border
+      const cropCx = drawX + drawW * 0.5;
+      const cropCy = drawY + drawH * 0.48;
+      const cropRx = Math.max(1, drawW * 0.45);
+      const cropRy = Math.max(1, drawH * 0.46);
+
+      // Precompute grayscale luminance buffer for fast 3x3 Sobel edge detection
+      const lumBuf = new Float32Array(width * height);
+      for (let y = minY - 1; y <= maxY + 1; y++) {
+        const rowOffset = y * width;
+        for (let x = minX - 1; x <= maxX + 1; x++) {
+          const idx = (rowOffset + x) * 4;
+          lumBuf[rowOffset + x] =
+            0.299 * imgData[idx] +
+            0.587 * imgData[idx + 1] +
+            0.114 * imgData[idx + 2];
+        }
+      }
+
+      const threshold = CONFIG.brightnessThreshold;
+      const collectGrid = (step) => {
+        const list = [];
+        for (let y = minY; y <= maxY; y += step) {
+          const ny = (y - cropCy) / cropRy;
+          const ny2 = ny * ny;
+          if (ny2 >= 1) continue;
+
+          const row = y * width;
+          const rowUp = (y - 1) * width;
+          const rowDn = (y + 1) * width;
+
+          for (let x = minX; x <= maxX; x += step) {
+            const nx = (x - cropCx) / cropRx;
+            const ellipDist2 = nx * nx + ny2;
+            if (ellipDist2 >= 1) continue;
+
+            // Smooth elliptical fade from 0.62 to 1.0 normalized radius
+            const ellipDist = Math.sqrt(ellipDist2);
+            const vignette = ellipDist <= 0.62
+              ? 1
+              : 1 - Math.pow((ellipDist - 0.62) / 0.38, 1.6);
+
+            const lum = lumBuf[row + x] * vignette;
+
+            // 3x3 Sobel gradient for facial features (eyes, brows, nose, lips)
+            const tl = lumBuf[rowUp + x - 1];
+            const tc = lumBuf[rowUp + x];
+            const tr = lumBuf[rowUp + x + 1];
+            const ml = lumBuf[row + x - 1];
+            const mr = lumBuf[row + x + 1];
+            const bl = lumBuf[rowDn + x - 1];
+            const bc = lumBuf[rowDn + x];
+            const br = lumBuf[rowDn + x + 1];
+
+            const gx = -tl + tr - 2 * ml + 2 * mr - bl + br;
+            const gy = -tl - 2 * tc - tr + bl + 2 * bc + br;
+            const edgeMag = Math.min(255, Math.sqrt(gx * gx + gy * gy) * 0.55) * vignette;
+
+            // Local neighborhood average to separate bright ridges from dark creases (lips, nostrils, eyelids)
+            const localAvg = (tl + tc + tr + ml + mr + bl + bc + br) * 0.125 * vignette;
+            const valley = Math.max(0, localAvg - lum);
+            const isCrease = valley > 7 && edgeMag > 22;
+
+            // Keep dark creases genuinely dark for crisp dark-vs-light smile & eye separation
+            if (isCrease && lum < threshold * 1.45) continue;
+
+            // Skip dark background pixels unless they carry bright ridge edge detail
+            const ridgeEdge = lum >= localAvg ? edgeMag : edgeMag * 0.25;
+            const effectiveLum = lum + ridgeEdge * 0.34;
+            if (effectiveLum <= threshold) continue;
+
+            const lumNorm = Math.min(1, Math.max(0, (lum - threshold) / (255 - threshold)));
+            let gammaLum = Math.pow(lumNorm, 0.68);
+            if (isCrease) gammaLum *= 0.45;
+
+            const edgeNorm = Math.min(1, ridgeEdge / 145);
+
+            list.push({
+              x: x + (Math.random() - 0.5) * 1.2, // ±0.6px jitter
+              y: y + (Math.random() - 0.5) * 1.2,
+              gammaLum,
+              edgeNorm,
+              ellipDist
+            });
+          }
+        }
+        return list;
+      };
+
+      // Dense structured grid (2px, stepping up to 3px if needed to fit particleCount cleanly)
+      let candidates = collectGrid(2);
+      if (candidates.length > CONFIG.particleCount * 1.45) {
+        candidates = collectGrid(3);
+      }
+
+      if (candidates.length === 0) {
+        const fallback = buildFallbackPortraitCanvas(width, height);
+        samplePortraitTargets(fallback);
+        return;
+      }
+
+      // If still more candidates than particles, downsample uniformly to preserve grid structure
+      if (candidates.length > CONFIG.particleCount) {
+        const sampled = new Array(CONFIG.particleCount);
+        const stride = candidates.length / CONFIG.particleCount;
+        for (let i = 0; i < CONFIG.particleCount; i++) {
+          sampled[i] = candidates[Math.floor(i * stride)];
+        }
+        candidates = sampled;
+      }
+
+      portraitTargets = candidates;
+      assignTargetsToParticles();
+    }
+
+    function assignTargetsToParticles() {
+      if (!portraitTargets.length) return;
+      const len = portraitTargets.length;
+
+      for (let i = 0; i < CONFIG.particleCount; i++) {
+        const p = particles[i];
+        if (i < len) {
+          const target = portraitTargets[i];
+          const detailBoost = Math.min(1, target.gammaLum * 0.68 + target.edgeNorm * 0.88);
+          p.tx = target.x;
+          p.ty = target.y;
+
+          // Uniform, seamless 1.0px to 2.2px sizing across the entire face
+          p.tSize = 1.0 + detailBoost * 1.2;
+          p.tAlpha = Math.min(1.0, 0.34 + target.gammaLum * 0.52 + target.edgeNorm * 0.36);
+
+          // Seamless warm luminous palette: ivory highlights, warm gold midtones, pale blue outer edges
+          if (target.gammaLum > 0.64 || target.edgeNorm > 0.68) {
+            p.portraitSpriteIdx = 0; // #fff8e7 ivory/white
+          } else if (target.ellipDist > 0.66 && target.gammaLum < 0.34) {
+            p.portraitSpriteIdx = 2; // #b8d4ff pale starlight blue
+          } else {
+            p.portraitSpriteIdx = 1; // #ffdca8 soft warm gold
+          }
+        } else {
+          // Excess particles fade out cleanly instead of blurring the portrait
+          const anchor = portraitTargets[i % len];
+          p.tx = anchor.x;
+          p.ty = anchor.y;
+          p.tSize = 1.0;
+          p.tAlpha = 0;
+          p.portraitSpriteIdx = 1;
+        }
+      }
+    }
+
+    function loadPortraitOnStartup() {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        portraitImage = img;
+        samplePortraitTargets(img);
+      };
+      img.onerror = () => {
+        console.warn(`Could not load ${CONFIG.portraitUrl}. Using procedural fallback portrait.`);
+        const fallback = buildFallbackPortraitCanvas(width, height);
+        portraitImage = fallback;
+        samplePortraitTargets(fallback);
+      };
+      img.src = CONFIG.portraitUrl;
+    }
+
+    // =========================================================================
+    // STAGE TRANSITIONS
+    // =========================================================================
+    function setStage(nextStage) {
+      if (currentStage === nextStage) return;
+      Object.values(stageEls).forEach((el) => el.classList.remove('is-active'));
+      currentStage = nextStage;
+      stageEls[nextStage].classList.add('is-active');
+
+      if (nextStage === 3) {
+        initGalaxyParticles();
+        if (portraitTargets.length) assignTargetsToParticles();
+      } else if (nextStage === 4) {
+        stage4StartTime = performance.now();
+        footerShown = false;
+        stageEls[4].classList.remove('show-footer');
+      }
+    }
+
+    // Stage 1 -> Stage 2
+    stageEls[1].addEventListener('click', () => {
+      if (currentStage === 1) setStage(2);
+    });
+
+    // Stage 2: Choreographed Wax Seal Break & Envelope Opening
+    let envelopeOpened = false;
+
+    function spawnWaxDust() {
+      const count = 26;
+      for (let i = 0; i < count; i++) {
+        const mote = document.createElement('span');
+        mote.className = 'wax-spark';
+        const size = 1.8 + Math.random() * 2.4;
+        const isIvory = Math.random() < 0.45;
+        mote.style.width = `${size}px`;
+        mote.style.height = `${size}px`;
+        mote.style.background = isIvory ? '#fff8e7' : '#f3d17c';
+        mote.style.boxShadow = isIvory
+          ? '0 0 6px rgba(255, 248, 231, 0.9)'
+          : '0 0 6px rgba(230, 198, 124, 0.9)';
+
+        const angle = (Math.random() * Math.PI * 2);
+        const dist = 22 + Math.random() * 48;
+        const dx = Math.cos(angle) * dist;
+        const dy = Math.sin(angle) * dist - 8;
+
+        waxSparksEl.appendChild(mote);
+
+        mote.animate(
+          [
+            { transform: 'translate(-50%, -50%) scale(0.6)', opacity: 0.95 },
+            { transform: `translate(calc(-50% + ${dx * 0.6}px), calc(-50% + ${dy * 0.6}px)) scale(1)`, opacity: 0.8, offset: 0.45 },
+            { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.2)`, opacity: 0 }
+          ],
+          {
+            duration: 750 + Math.random() * 250,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            fill: 'forwards'
+          }
+        ).onfinish = () => mote.remove();
+      }
+    }
+
+    function openEnvelope() {
+      if (currentStage !== 2 || envelopeOpened) return;
+      envelopeOpened = true;
+
+      // 1. Anticipation press (~120ms)
+      envelopeScene.classList.add('is-pressing');
+
+      setTimeout(() => {
+        // 2. Two-half crack, gold seam flash, and gold dust motes
+        envelopeScene.classList.remove('is-pressing');
+        envelopeScene.classList.add('is-cracked');
+        spawnWaxDust();
+
+        // 3. Short beat (~250ms) before flap folds open over ~950ms
+        setTimeout(() => {
+          envelopeScene.classList.add('is-flap-open');
+
+          // Shift flap z-index behind letter mid-swing (~475ms)
+          setTimeout(() => {
+            envelopeScene.classList.add('is-flap-behind');
+          }, 475);
+
+          // 4. Slide letter card upward once flap is ~65% open (~620ms)
+          setTimeout(() => {
+            stageEls[2].classList.add('is-letter-out');
+
+            // 5. Fade out envelope (~600ms) and settle letter into centered fixed card
+            setTimeout(() => {
+              envelopeScene.classList.add('is-fading-out');
+              stageEls[2].classList.add('is-letter-centered');
+            }, 420);
+          }, 620);
+        }, 250);
+      }, 120);
+    }
+
+    envelopeWrapper.addEventListener('click', (e) => {
+      if (e.target.closest('#btn-to-galaxy')) return;
+      openEnvelope();
+    });
+
+    envelopeWrapper.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openEnvelope();
+      }
+    });
+
+    // Stage 2 -> Stage 3
+    btnToGalaxy.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (currentStage === 2) setStage(3);
+    });
+
+    // Stage 3 -> Stage 4 (Manual Reveal Button)
+    btnReveal.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (currentStage === 3) setStage(4);
+    });
+
+    // Stage 4 -> Stage 3 (Replay Galaxy-to-Portrait Morph)
+    btnReplay.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (currentStage !== 4) return;
+      galaxyAngularVelocity = galaxyBaseVelocity;
+      activeSpinMs = 0;
+      lastInteractionTime = 0;
+      setStage(3);
+    });
+
+    // =========================================================================
+    // POINTER / TOUCH INTERACTION (Parallax & Galaxy Spin)
+    // =========================================================================
+    function boostGalaxySpin(delta) {
+      if (currentStage !== 3) return;
+      galaxyAngularVelocity = Math.min(0.16, galaxyAngularVelocity + delta);
+      const now = performance.now();
+      if (lastInteractionTime > 0 && now - lastInteractionTime < 600) {
+        activeSpinMs += now - lastInteractionTime;
+      } else {
+        activeSpinMs += 260;
+      }
+      lastInteractionTime = now;
+    }
+
+    window.addEventListener('pointerdown', (e) => {
+      if (currentStage === 3 && !e.target.closest('button')) {
+        isDragging = true;
+        lastDragX = e.clientX;
+        boostGalaxySpin(0.014);
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      pointerX = (e.clientX / width - 0.5) * 2;
+      pointerY = (e.clientY / height - 0.5) * 2;
+
+      if (isDragging && currentStage === 3) {
+        const dx = Math.abs(e.clientX - lastDragX);
+        lastDragX = e.clientX;
+        if (dx > 1) {
+          boostGalaxySpin(Math.min(0.018, dx * 0.00075));
+        }
+      }
+    });
+
+    window.addEventListener('pointerup', () => {
+      isDragging = false;
+    });
+
+    window.addEventListener('pointercancel', () => {
+      isDragging = false;
+    });
+
+    // =========================================================================
+    // RESIZE & HIGH-DPI HANDLING
+    // =========================================================================
+    function handleResize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      initStars();
+      if (currentStage === 3) {
+        initGalaxyParticles();
+      }
+      if (portraitImage) {
+        samplePortraitTargets(portraitImage);
+      }
+    }
+
+    window.addEventListener('resize', handleResize);
+
+    // =========================================================================
+    // MAIN 60FPS ANIMATION LOOP
+    // =========================================================================
+    let lastFrameTime = performance.now();
+
+    function animate(now) {
+      const dt = Math.min(32, now - lastFrameTime) / 16.6667; // Normalized to 60fps
+      lastFrameTime = now;
+
+      // Clear background
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#05060f';
+      ctx.fillRect(0, 0, width, height);
+
+      // Subtle deep-space ambient radial glow
+      const bgGrad = ctx.createRadialGradient(
+        width * 0.5, height * 0.46, 0,
+        width * 0.5, height * 0.46, Math.max(width, height) * 0.72
+      );
+      bgGrad.addColorStop(0, 'rgba(18, 25, 58, 0.45)');
+      bgGrad.addColorStop(0.55, 'rgba(8, 11, 28, 0.25)');
+      bgGrad.addColorStop(1, 'rgba(5, 6, 15, 0)');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Smooth pointer parallax
+      smoothPointerX += (pointerX - smoothPointerX) * 0.05 * dt;
+      smoothPointerY += (pointerY - smoothPointerY) * 0.05 * dt;
+
+      // Draw ambient twinkling stars (Stages 1 & 2 full, fainter in Stages 3 & 4)
+      const starLayerAlpha = currentStage <= 2 ? 1 : 0.35;
+      ctx.globalCompositeOperation = 'lighter';
+
+      for (let i = 0; i < stars.length; i++) {
+        const s = stars[i];
+        s.phase += s.speed * dt;
+        s.x += s.driftX * dt;
+        s.y += s.driftY * dt;
+
+        if (s.x < -10) s.x = width + 10;
+        if (s.x > width + 10) s.x = -10;
+        if (s.y < -10) s.y = height + 10;
+        if (s.y > height + 10) s.y = -10;
+
+        const px = s.x - smoothPointerX * 18 * s.depth;
+        const py = s.y - smoothPointerY * 18 * s.depth;
+        const twinkle = 0.45 + 0.55 * Math.sin(s.phase);
+        const drawR = s.r * 3.2;
+
+        ctx.globalAlpha = twinkle * starLayerAlpha * 0.9;
+        ctx.drawImage(glowSprites[s.spriteIdx], px - drawR, py - drawR, drawR * 2, drawR * 2);
+      }
+
+      // Stage 3: Interactive Spiral Galaxy
+      if (currentStage === 3) {
+        galaxyAngularVelocity += (galaxyBaseVelocity - galaxyAngularVelocity) * 0.018 * dt;
+        galaxyRotation += galaxyAngularVelocity * dt;
+
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.angle += galaxyAngularVelocity * p.orbitRatio * dt;
+          p.x = cx + Math.cos(p.angle) * p.radius;
+          p.y = cy + Math.sin(p.angle) * p.radius;
+
+          p.shimmerPhase += p.shimmerSpeed * dt;
+          const pulse = 0.8 + 0.2 * Math.sin(p.shimmerPhase);
+          const drawR = p.size * 2.1;
+
+          ctx.globalAlpha = p.alpha * pulse;
+          ctx.drawImage(glowSprites[p.spriteIdx], p.x - drawR, p.y - drawR, drawR * 2, drawR * 2);
+        }
+
+        // Auto-transition to Stage 4 on velocity threshold or sustained interaction
+        if (
+          galaxyAngularVelocity >= CONFIG.velocityRevealThreshold ||
+          activeSpinMs >= CONFIG.interactionRevealMs
+        ) {
+          setStage(4);
+        }
+      }
+
+      // Stage 4: Galaxy-to-Portrait Particle Morph
+      if (currentStage === 4) {
+        const elapsed = now - stage4StartTime;
+        // Spring/lerp stiffness ramps smoothly for a cinematic pull-in
+        const morphProgress = Math.min(1, elapsed / 2600);
+        const springK = 0.035 + morphProgress * 0.055;
+        const damping = 0.82;
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.shimmerPhase += p.shimmerSpeed * dt;
+
+          // Gentle breathing once settled
+          const breatheX = Math.cos(p.shimmerPhase) * 0.65;
+          const breatheY = Math.sin(p.shimmerPhase * 0.9) * 0.65;
+
+          const dx = (p.tx + breatheX) - p.x;
+          const dy = (p.ty + breatheY) - p.y;
+
+          p.vx = (p.vx + dx * springK * dt) * Math.pow(damping, dt);
+          p.vy = (p.vy + dy * springK * dt) * Math.pow(damping, dt);
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+
+          p.size += (p.tSize - p.size) * 0.06 * dt;
+          p.alpha += (p.tAlpha - p.alpha) * 0.06 * dt;
+
+          const shimmer = 0.88 + 0.12 * Math.sin(p.shimmerPhase);
+          const drawR = p.size * 1.22;
+
+          if (p.alpha > 0.01) {
+            const sprite = portraitSprites[p.portraitSpriteIdx];
+            ctx.globalAlpha = p.alpha * shimmer;
+            ctx.drawImage(sprite, p.x - drawR, p.y - drawR, drawR * 2, drawR * 2);
+
+            // Second soft radial glow pass on brighter particles for stardust radiance
+            if (p.alpha > 0.62) {
+              const glowR = drawR * 2.5;
+              ctx.globalAlpha = p.alpha * shimmer * 0.22;
+              ctx.drawImage(sprite, p.x - glowR, p.y - glowR, glowR * 2, glowR * 2);
+            }
+          }
+        }
+
+        if (!footerShown && elapsed > 2100) {
+          footerShown = true;
+          stageEls[4].classList.add('show-footer');
+        }
+      }
+
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(animate);
+    }
+
+    // Boot
+    handleResize();
+    initGalaxyParticles();
+    loadPortraitOnStartup();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
