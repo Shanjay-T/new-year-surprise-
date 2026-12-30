@@ -778,6 +778,7 @@ a lot hugs and mwahs to deekshuuu this year from shanjuu
     let footerShown = false;
     let portraitTargets = [];
     let portraitImage = null;
+    let portraitDrawWidth = 380;
 
     // =========================================================================
     // PRE-RENDERED GLOW SPRITES (For 60fps additive blending on 15,000 particles)
@@ -971,6 +972,7 @@ a lot hugs and mwahs to deekshuuu this year from shanjuu
       const drawH = srcH * scale;
       const drawX = (width - drawW) * 0.5;
       const drawY = (height - drawH) * 0.43;
+      portraitDrawWidth = drawW;
 
       octx.drawImage(imgOrCanvas, drawX, drawY, drawW, drawH);
 
@@ -1108,6 +1110,10 @@ a lot hugs and mwahs to deekshuuu this year from shanjuu
       if (!portraitTargets.length) return;
       const len = portraitTargets.length;
 
+      // Scale particle size & additive alpha on narrow mobile screens so dense dots don't clip to white
+      const mobileScale = Math.min(1, Math.max(0.45, portraitDrawWidth / 520));
+      const alphaScale = width <= 600 ? 0.45 : 1.0;
+
       for (let i = 0; i < CONFIG.particleCount; i++) {
         const p = particles[i];
         if (i < len) {
@@ -1116,9 +1122,9 @@ a lot hugs and mwahs to deekshuuu this year from shanjuu
           p.tx = target.x;
           p.ty = target.y;
 
-          // Uniform, seamless 1.0px to 2.2px sizing across the entire face
-          p.tSize = 1.0 + detailBoost * 1.2;
-          p.tAlpha = Math.min(1.0, 0.34 + target.gammaLum * 0.52 + target.edgeNorm * 0.36);
+          // Responsive dot size: ~0.45px–1.0px on 390px mobile, 1.0px–2.2px on desktop
+          p.tSize = (1.0 + detailBoost * 1.2) * mobileScale;
+          p.tAlpha = Math.min(1.0, 0.34 + target.gammaLum * 0.52 + target.edgeNorm * 0.36) * alphaScale;
 
           // Seamless warm luminous palette: ivory highlights, warm gold midtones, pale blue outer edges
           if (target.gammaLum > 0.64 || target.edgeNorm > 0.68) {
@@ -1450,14 +1456,18 @@ a lot hugs and mwahs to deekshuuu this year from shanjuu
         const morphProgress = Math.min(1, elapsed / 2600);
         const springK = 0.035 + morphProgress * 0.055;
         const damping = 0.82;
+        const isMobile = width <= 600;
+        const breatheAmp = isMobile ? 0.35 : 0.65;
+        const glowThreshold = isMobile ? 0.28 : 0.62;
+        const glowPassAlpha = isMobile ? 0.10 : 0.22;
 
         for (let i = 0; i < particles.length; i++) {
           const p = particles[i];
           p.shimmerPhase += p.shimmerSpeed * dt;
 
           // Gentle breathing once settled
-          const breatheX = Math.cos(p.shimmerPhase) * 0.65;
-          const breatheY = Math.sin(p.shimmerPhase * 0.9) * 0.65;
+          const breatheX = Math.cos(p.shimmerPhase) * breatheAmp;
+          const breatheY = Math.sin(p.shimmerPhase * 0.9) * breatheAmp;
 
           const dx = (p.tx + breatheX) - p.x;
           const dy = (p.ty + breatheY) - p.y;
@@ -1479,9 +1489,9 @@ a lot hugs and mwahs to deekshuuu this year from shanjuu
             ctx.drawImage(sprite, p.x - drawR, p.y - drawR, drawR * 2, drawR * 2);
 
             // Second soft radial glow pass on brighter particles for stardust radiance
-            if (p.alpha > 0.62) {
+            if (p.alpha > glowThreshold) {
               const glowR = drawR * 2.5;
-              ctx.globalAlpha = p.alpha * shimmer * 0.22;
+              ctx.globalAlpha = p.alpha * shimmer * glowPassAlpha;
               ctx.drawImage(sprite, p.x - glowR, p.y - glowR, glowR * 2, glowR * 2);
             }
           }
